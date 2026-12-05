@@ -1,7 +1,58 @@
+function evt_click_body( evt ) {
+
+    const path = evt.composedPath();
+
+    let buttonDownvote = null;
+    let buttonUpvote = null;
+    let post = null;
+
+    for ( const el of path ) {
+
+        // Skip window, document, and ShadowRoot objects since they lack .matches()
+        if ( el instanceof Element ) {
+
+            if ( buttonDownvote === null && el.matches( 'button[data-action-bar-action="downvote"]' ) ) {
+
+                buttonDownvote = el;
+            }
+
+            if ( buttonDownvote === null && el.matches( 'button[data-action-bar-action="upvote"]' ) ) {
+
+                buttonUpvote = el;
+            }
+
+            if ( post === null && el.matches( "shreddit-post" ) ) {
+
+                post = el;
+
+            }
+        }
+    }
+
+    if ( post ) {
+
+        if ( buttonDownvote ) {
+
+            console.log( "Downvoted post:" );
+            console.log( post );
+
+        } else if ( buttonUpvote ) {
+
+            console.log( "Upvoted post:" );
+            console.log( post );
+
+        }
+
+    }
+
+};
+
+
+
+
 function initAddon() {
 
-    console.log( "First Add-on active on two:", window.location.href );
-    document.body.style.borderTop = "6px solid #ff7139";
+    document.addEventListener( 'click', evt_click_body, true );
 
 }
 
