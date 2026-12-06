@@ -50,9 +50,23 @@ function evt_click_body( evt ) {
 
 
 
-function initAddon() {
+async function initAddon() {
 
     document.addEventListener( 'click', evt_click_body, true );
+
+    await browser.storage.local.set({
+        'somethings': 'else',
+        'nothingimportant': 1,
+        'onemore': 'test'
+    });
+
+    console.log( await browser.storage.local.get( 'test' ) );
+
+    // await browser.storage.local.clear();
+
+    console.log( 'test3' );
+
+    console.log( await browser.storage.local.get( 'onemore' ) );
 
 }
 
