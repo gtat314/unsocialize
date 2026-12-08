@@ -1,3 +1,225 @@
+function extractPostData( post ) {
+
+    // Guard check: make sure we received a valid HTML element
+    if ( post === null || ! ( post instanceof Element ) ) {
+
+        return null;
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. EXTRACT POST ID (e.g. "t3_1abc23")
+    // -------------------------------------------------------------------------
+    let postId = null;
+
+    const idAttribute = post.getAttribute( "id" );
+
+    if ( idAttribute !== null && idAttribute.trim() !== "" ) {
+
+        postId = idAttribute.trim();
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. EXTRACT POST TITLE
+    // Primary source: the "post-title" attribute on <shreddit-post>
+    // Fallback source: the child element with slot="title"
+    // -------------------------------------------------------------------------
+    let postTitle = null;
+
+    const titleAttribute = post.getAttribute( "post-title" );
+
+    if ( titleAttribute !== null && titleAttribute.trim() !== "" ) {
+
+        postTitle = titleAttribute.trim();
+    } else {
+
+        const titleSlotElement = post.querySelector( '[slot="title"]' );
+
+        if ( titleSlotElement !== null ) {
+
+            const slotText = titleSlotElement.textContent;
+
+            if ( slotText !== null && slotText.trim() !== "" ) {
+
+                postTitle = slotText.trim();
+
+            }
+
+        }
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. EXTRACT PERMALINK & FULL URL
+    // Primary source: the "permalink" attribute on <shreddit-post>
+    // Fallback source: the anchor link pointing to "/comments/"
+    // -------------------------------------------------------------------------
+    let rawPermalink = null;
+
+    const permalinkAttribute = post.getAttribute( "permalink" );
+
+    if ( permalinkAttribute !== null && permalinkAttribute.trim() !== "" ) {
+
+        rawPermalink = permalinkAttribute.trim();
+
+    } else {
+
+        const postLinkElement = post.querySelector( 'a[slot="full-post-link"], a[href*="/comments/"]' );
+
+        if ( postLinkElement !== null ) {
+
+            const hrefAttribute = postLinkElement.getAttribute( "href" );
+
+            if ( hrefAttribute !== null && hrefAttribute.trim() !== "" ) {
+
+                rawPermalink = hrefAttribute.trim();
+
+            }
+            
+        }
+
+    }
+
+    let fullUrl = null;
+
+    if ( rawPermalink !== null ) {
+
+        if ( rawPermalink.indexOf( "http://" ) === 0 || rawPermalink.indexOf( "https://" ) === 0 ) {
+
+            fullUrl = rawPermalink;
+
+        } else {
+
+            fullUrl = "https://www.reddit.com" + rawPermalink;
+
+        }
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. EXTRACT SUBREDDIT NAME
+    // Checks "subreddit-name" first, then falls back to "subreddit-prefixed-name"
+    // -------------------------------------------------------------------------
+    let rawSubreddit = null;
+
+    const subNameAttribute      = post.getAttribute( "subreddit-name" );
+    const subPrefixedAttribute  = post.getAttribute( "subreddit-prefixed-name" );
+
+    if ( subNameAttribute !== null && subNameAttribute.trim() !== "" ) {
+
+        rawSubreddit = subNameAttribute.trim();
+
+    } else if ( subPrefixedAttribute !== null && subPrefixedAttribute.trim() !== "" ) {
+
+        rawSubreddit = subPrefixedAttribute.trim();
+
+    }
+
+    let subreddit = null;
+
+    if ( rawSubreddit !== null ) {
+
+        // Strip leading "r/" if present so `subreddit` is always the clean name
+        if ( rawSubreddit.toLowerCase().indexOf( "r/" ) === 0 ) {
+
+            subreddit = rawSubreddit.substring( 2 ).toLowerCase();
+
+        } else {
+
+            subreddit = rawSubreddit.toLowerCase();
+
+        }
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. EXTRACT AUTHOR INFO (Account Username, Display Name, and Profile URL)
+    // -------------------------------------------------------------------------
+    let username        = null;
+    let displayName     = null;
+
+    const authorAttribute = post.getAttribute( "author" );
+
+    let cleanedAuthor = null;
+
+    if ( authorAttribute !== null && authorAttribute.trim() !== "" ) {
+
+        cleanedAuthor = authorAttribute.trim();
+
+        // Strip leading "u/" if present
+        if ( cleanedAuthor.toLowerCase().indexOf( "u/" ) === 0 ) {
+
+            cleanedAuthor = cleanedAuthor.substring( 2 );
+
+        }
+
+    }
+
+    if ( cleanedAuthor === null || cleanedAuthor === "[deleted]" ) {
+
+        // Account was deleted, so there is no valid username or profile URL
+        username        = null;
+        displayName     = "[deleted]";
+
+    } else {
+
+        // Unique Reddit handle used in URLs (e.g. "spez")
+        username = cleanedAuthor.toLowerCase();
+
+        // Default the display name to the username handle
+        displayName = cleanedAuthor;
+
+        // Check if the visible author link inside the post displays a separate name
+        const relativeAuthorSelector = 'a[href^="/user/' + username + '"]';
+        const fullAuthorSelector     = 'a[href^="https://www.reddit.com/user/' + username + '"]';
+        const authorLinkElement      = post.querySelector( relativeAuthorSelector + ', ' + fullAuthorSelector );
+
+        if ( authorLinkElement !== null ) {
+
+            const linkText = authorLinkElement.textContent;
+
+            if ( linkText !== null && linkText.trim() !== "" ) {
+
+                let cleanedLinkText = linkText.trim();
+
+                if ( cleanedLinkText.toLowerCase().indexOf( "u/" ) === 0 ) {
+
+                    cleanedLinkText = cleanedLinkText.substring( 2 );
+
+                }
+
+                if ( cleanedLinkText !== "" ) {
+
+                    displayName = cleanedLinkText;
+
+                }
+
+            }
+
+        }
+
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. RETURN STRUCTURED OBJECT
+    // -------------------------------------------------------------------------
+    return {
+        'id':           postId,
+        'title':        postTitle,
+        'url':          fullUrl,
+        'subreddit':    subreddit,
+        'author': {
+            'username':     username,
+            'displayName':  displayName
+        }
+    };
+
+};
+
+
+
+
 function evt_click_body( evt ) {
 
     const path = evt.composedPath();
@@ -16,7 +238,7 @@ function evt_click_body( evt ) {
                 buttonDownvote = el;
             }
 
-            if ( buttonDownvote === null && el.matches( 'button[data-action-bar-action="upvote"]' ) ) {
+            if ( buttonUpvote === null && el.matches( 'button[data-action-bar-action="upvote"]' ) ) {
 
                 buttonUpvote = el;
             }
@@ -33,13 +255,37 @@ function evt_click_body( evt ) {
 
         if ( buttonDownvote ) {
 
-            console.log( "Downvoted post:" );
-            console.log( post );
+            const postData = extractPostData( post );
+            const wasAlreadyDownvoted = buttonDownvote.getAttribute( "aria-pressed" ) === "true";
+
+            if ( wasAlreadyDownvoted === true ) {
+
+                console.log( "Removed downvote on post:" );
+                console.log( postData );
+
+            } else {
+
+                console.log( "Added downvote on post:" );
+                console.log( postData );
+
+            }
 
         } else if ( buttonUpvote ) {
 
-            console.log( "Upvoted post:" );
-            console.log( post );
+            const postData = extractPostData( post );
+            const wasAlreadyUpvoted = buttonUpvote.getAttribute( "aria-pressed" ) === "true";
+
+            if ( wasAlreadyUpvoted === true ) {
+
+                console.log( "Removed upvote on post:" );
+                console.log( postData );
+
+            } else {
+
+                console.log( "Added upvote on post:" );
+                console.log( postData );
+
+            }
 
         }
 
@@ -54,19 +300,19 @@ async function initAddon() {
 
     document.addEventListener( 'click', evt_click_body, true );
 
-    await browser.storage.local.set({
-        'somethings': 'else',
-        'nothingimportant': 1,
-        'onemore': 'test'
-    });
+    // await browser.storage.local.set({
+    //     'somethings': 'else',
+    //     'nothingimportant': 1,
+    //     'onemore': 'test'
+    // });
 
-    console.log( await browser.storage.local.get( 'test' ) );
+    // console.log( await browser.storage.local.get( 'test' ) );
 
     // await browser.storage.local.clear();
 
-    console.log( 'test3' );
+    // console.log( 'test3' );
 
-    console.log( await browser.storage.local.get( 'onemore' ) );
+    // console.log( await browser.storage.local.get( 'onemore' ) );
 
 }
 
