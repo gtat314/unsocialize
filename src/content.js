@@ -1,3 +1,51 @@
+async function js_storeDownVote( postData ) {
+
+    let downVotesArr = [];
+
+    try {
+
+        const storageResult = await browser.storage.local.get( 'downvotes' );
+
+        const keyExists = Object.prototype.hasOwnProperty.call( storageResult, 'downvotes' );
+
+        if ( keyExists === false || storageResult.downvotes === undefined ) {
+
+            console.log( 'No "downvotes" entry exists in storage yet. Starting with an empty array.' );
+            downVotesArr = [];
+
+        } else {
+
+            if ( Array.isArray( storageResult.downvotes ) === true ) {
+
+                downVotesArr = storageResult.downvotes;
+
+            } else {
+
+                console.warn( 'Storage entry "downvotes" exists, but is not an array:', storageResult.downvotes );
+                downVotesArr = [];
+
+            }
+
+        }
+
+    } catch ( error ) {
+
+        console.error( 'Failed to read "downvotes" from browser.storage.local:', error );
+        
+        return false;
+
+    }
+
+    downVotesArr.push( postData );
+
+    await browser.storage.local.set({
+        'downvotes': downVotesArr
+    });
+
+    console.log( await browser.storage.local.get( 'downvotes' ) );
+
+};
+
 function extractPostData( post ) {
 
     // Guard check: make sure we received a valid HTML element
@@ -220,7 +268,7 @@ function extractPostData( post ) {
 
 
 
-function evt_click_body( evt ) {
+async function evt_click_body( evt ) {
 
     const path = evt.composedPath();
 
@@ -267,6 +315,8 @@ function evt_click_body( evt ) {
 
                 console.log( "Added downvote on post:" );
                 console.log( postData );
+
+                await js_storeDownVote( postData );
 
             }
 
