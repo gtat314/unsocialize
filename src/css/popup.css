@@ -1,0 +1,18 @@
+:root {
+    --background-primary: #ffffff;
+    --text-primary: #15141a;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    :root {
+        --background-primary: #1c1b22;
+        --text-primary: #fbfbfe;
+    }
+
+}
+
+body {
+    background-color: var(--background-primary);
+    color: var(--text-primary);
+}

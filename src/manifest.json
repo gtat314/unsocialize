@@ -4,6 +4,10 @@
   "version": "1.0",
   "description": "Minimal Manifest V3 starter extension.",
   "permissions": ["storage"],
+  "action": {
+    "default_title": "First Add-on",
+    "default_popup": "/html/popup.html"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "first-addon@example.com",
