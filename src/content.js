@@ -1,28 +1,28 @@
-async function js_storeDownVote( postData ) {
+async function js_storeVote( postData, selection ) {
 
-    let downVotesArr = [];
+    let dataArr = [];
 
     try {
 
-        const storageResult = await browser.storage.local.get( 'downvotes' );
+        const storageResult = await browser.storage.local.get( selection );
 
-        const keyExists = Object.prototype.hasOwnProperty.call( storageResult, 'downvotes' );
+        const keyExists = Object.prototype.hasOwnProperty.call( storageResult, selection );
 
-        if ( keyExists === false || storageResult.downvotes === undefined ) {
+        if ( keyExists === false || storageResult[ selection ] === undefined ) {
 
-            console.log( 'No "downvotes" entry exists in storage yet. Starting with an empty array.' );
-            downVotesArr = [];
+            console.log( 'No "' + selection + '" entry exists in storage yet. Starting with an empty array.' );
+            dataArr = [];
 
         } else {
 
-            if ( Array.isArray( storageResult.downvotes ) === true ) {
+            if ( Array.isArray( storageResult[ selection ] ) === true ) {
 
-                downVotesArr = storageResult.downvotes;
+                dataArr = storageResult[ selection ];
 
             } else {
 
-                console.warn( 'Storage entry "downvotes" exists, but is not an array:', storageResult.downvotes );
-                downVotesArr = [];
+                console.warn( 'Storage entry "' + selection + '" exists, but is not an array:', storageResult[ selection ] );
+                dataArr = [];
 
             }
 
@@ -30,19 +30,19 @@ async function js_storeDownVote( postData ) {
 
     } catch ( error ) {
 
-        console.error( 'Failed to read "downvotes" from browser.storage.local:', error );
+        console.error( 'Failed to read "' + selection + '" from browser.storage.local:', error );
         
         return false;
 
     }
 
-    downVotesArr.push( postData );
+    dataArr.push( postData );
 
     await browser.storage.local.set({
-        'downvotes': downVotesArr
+        [ selection ]: dataArr
     });
 
-    console.log( await browser.storage.local.get( 'downvotes' ) );
+    console.log( await browser.storage.local.get( selection ) );
 
 };
 
@@ -316,7 +316,7 @@ async function evt_click_body( evt ) {
                 console.log( "Added downvote on post:" );
                 console.log( postData );
 
-                await js_storeDownVote( postData );
+                await js_storeVote( postData, 'downvotes' );
 
             }
 
@@ -334,6 +334,8 @@ async function evt_click_body( evt ) {
 
                 console.log( "Added upvote on post:" );
                 console.log( postData );
+
+                await js_storeVote( postData, 'upvotes' );
 
             }
 
