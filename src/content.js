@@ -1,48 +1,51 @@
 async function js_storeVote( postData, selection ) {
 
     let dataArr = [];
+    let storageResult = null;
 
     try {
 
-        const storageResult = await browser.storage.local.get( selection );
-
-        const keyExists = Object.prototype.hasOwnProperty.call( storageResult, selection );
-
-        if ( keyExists === false || storageResult[ selection ] === undefined ) {
-
-            console.log( 'No "' + selection + '" entry exists in storage yet. Starting with an empty array.' );
-            dataArr = [];
-
-        } else {
-
-            if ( Array.isArray( storageResult[ selection ] ) === true ) {
-
-                dataArr = storageResult[ selection ];
-
-            } else {
-
-                console.warn( 'Storage entry "' + selection + '" exists, but is not an array:', storageResult[ selection ] );
-                dataArr = [];
-
-            }
-
-        }
+        storageResult = await browser.storage.local.get( selection );
 
     } catch ( error ) {
 
-        console.error( 'Failed to read "' + selection + '" from browser.storage.local:', error );
-        
+        console.error( 'Failed to read "' + selection + '" from browser.storage.local:', error );        
         return false;
+
+    }
+
+    const keyExists = Object.prototype.hasOwnProperty.call( storageResult, selection );
+
+    if ( ( keyExists === false || storageResult[ selection ] === undefined ) === false ) {
+
+        if ( Array.isArray( storageResult[ selection ] ) === true ) {
+
+            dataArr = storageResult[ selection ];
+
+        } else {
+
+            dataArr = [];
+
+        }
 
     }
 
     dataArr.push( postData );
 
-    await browser.storage.local.set({
-        [ selection ]: dataArr
-    });
+    try {
 
-    console.log( await browser.storage.local.get( selection ) );
+        await browser.storage.local.set(
+            {
+                [ selection ]: dataArr
+            }
+        );
+        
+    } catch ( error ) {
+
+        console.error( 'Failed to store "' + selection + '" to browser.storage.local:', error );        
+        return false;
+        
+    }
 
 };
 
